@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ache o erro: passado, presente e futuro</title>
+<style>
+:root{--bg:#EEF2F4;--card:#fff;--ink:#17252E;--mute:#5B6B75;--line:#D3DCE1;--hi:#FFE27A;--ok:#1F7A52;--bad:#B42318;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#12191D;--card:#1B252B;--ink:#E7EEF1;--mute:#97A8B1;--line:#2F3D45;--hi:#7A6410;--ok:#5FCB97;--bad:#FF8A7A}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px 16px 48px}
+main{max-width:640px;margin:0 auto}
+h1{font:700 1.7rem/1.2 Charter,"Iowan Old Style",Georgia,serif;margin:0 0 6px}
+.sub{color:var(--mute);margin:0 0 20px}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:6px}
+.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .25s}
+.cnt{color:var(--mute);font-size:.9rem;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px 20px}
+.s{font:1.45rem/2.1 Charter,"Iowan Old Style",Georgia,serif;margin:0 0 6px}
+.w{font:inherit;color:inherit;background:none;border:0;padding:0 3px;margin:0;border-radius:4px;cursor:pointer;border-bottom:2px dotted var(--line)}
+.w:hover{background:var(--hi)}
+.w:focus-visible,.b:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.w:disabled{cursor:default}
+.w:disabled:hover{background:none}
+.w.err{background:var(--hi);border-bottom:2px solid var(--ink)}
+.w.bad{border-bottom:2px solid var(--bad);color:var(--bad)}
+.tip{color:var(--mute);font-size:.9rem;margin:0 0 16px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.b{font:600 1rem system-ui,sans-serif;padding:10px 16px;border-radius:8px;border:2px solid var(--ink);background:none;color:var(--ink);cursor:pointer}
+.b.main{background:var(--ink);color:var(--bg)}
+.fb{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.fb h2{font-size:1.05rem;margin:0 0 6px}
+.fb h2.ok{color:var(--ok)}.fb h2.no{color:var(--bad)}
+.fb p{margin:0 0 14px}
+.fix{font-weight:700}
+.en{color:var(--mute);font-style:italic}
+ul{padding-left:20px}li{margin-bottom:10px}
+.big{font:700 2.4rem/1 Charter,Georgia,serif;margin:4px 0 12px}
+</style>
+</head>
+<body>
+<main>
+<h1>Ache o erro: passado, presente e futuro</h1>
+<p class="sub">Português para falantes de inglês. Cada frase tem um verbo no tempo errado ou está correta. / Each sentence has a verb in the wrong tense, or is correct.</p>
+<div class="bar"><i id="bar"></i></div>
+<div class="cnt" id="cnt"></div>
+<section class="card" id="card" aria-live="polite"></section>
+</main>
+<script>
+// [frase com [[erro]] marcado, correção (null = frase correta), explicação, tradução em inglês]
+const D=[
+["Ontem eu [[vou]] ao mercado.","fui","“Ontem” pede o passado (pretérito perfeito): eu fui. “Vou” é presente de “ir”.","Yesterday I went to the market."],
+["Eu tenho fome agora.",null,"Correta. “Agora” + presente. Em português, usa-se “ter fome”, e não “estar com fome” como em inglês “to be hungry”.","I am hungry now."],
+["Amanhã nós [[fomos]] à praia.","vamos","“Amanhã” pede o futuro. O mais comum é ir + infinitivo: nós vamos (ou “iremos”, mais formal). “Fomos” é passado.","Tomorrow we are going to the beach."],
+["Hoje em dia ela [[trabalhou]] em casa.","trabalha","“Hoje em dia” (atualmente) pede o presente: ela trabalha. “Trabalhou” é passado.","Nowadays she works from home."],
+["Semana passada eu [[como]] feijoada.","comi","“Semana passada” pede o pretérito perfeito: eu comi. “Como” é presente.","Last week I ate feijoada."],
+["Na próxima semana eles [[viajaram]] para Recife.","viajarão","“Na próxima semana” pede o futuro: eles viajarão (ou “vão viajar”). “Viajaram” é passado.","Next week they will travel to Recife."],
+["Ontem à noite eu [[estou]] cansado.","estava","“Ontem à noite” pede o passado. Para descrever um estado, use o imperfeito: eu estava.","Last night I was tired."],
+["Eu [[estou]] 25 anos.","tenho","Em português, a idade se diz com “ter”: eu tenho 25 anos. Não se usa “ser” nem “estar” como em inglês “I am 25”.","I am 25 years old."],
+["Quando eu era criança, eu [[moro]] em Salvador.","morava","“Quando eu era criança” descreve o passado habitual, então se usa o imperfeito: eu morava.","When I was a child, I lived in Salvador."],
+["Nós falamos com ela ontem.",null,"Correta. “Falamos” é pretérito perfeito (nós falamos), e “ontem” confirma o passado. A forma é igual à do presente; o contexto decide.","We talked to her yesterday."],
+["Eu [[vai]] viajar amanhã.","vou","O verbo “ir” é irregular: eu vou, você vai, nós vamos. “Vai” é a forma de “ele/ela/você”.","I am going to travel tomorrow."],
+["Ontem eles [[comem]] pizza.","comeram","“Comem” é presente (eles comem). O pretérito perfeito é “eles comeram”.","Yesterday they ate pizza."],
+["Ontem eu [[fazi]] o jantar.","fiz","“Fazer” é irregular no pretérito perfeito: eu fiz, você fez, nós fizemos. Não se aplica a regra regular (“fazi”).","Yesterday I made dinner."],
+["Eu [[trabalhei]] aqui há dois anos e ainda gosto do emprego.","trabalho","Atenção: “há dois anos” + passado significa “dois anos atrás”. Aqui o sentido é “trabalho aqui há dois anos” (I have worked here for two years): presente + há.","I have worked here for two years and I still like the job."],
+["Agora meus pais [[dormiram]] na sala.","dormem","“Agora” pede o presente: eles dormem (ou “estão dormindo”). “Dormiram” é passado.","Right now my parents are sleeping in the living room."],
+["Amanhã eu vou ao dentista.",null,"Correta. “Amanhã” + “vou” (ir no presente) é uma forma comum de expressar o futuro.","Tomorrow I am going to the dentist."],
+["Ano que vem ela [[mudou]] de casa.","mudará","“Ano que vem” pede o futuro: ela mudará (ou “vai mudar”). “Mudou” é passado.","Next year she will move house."],
+["Semana passada ela viajou para Lisboa.",null,"Correta. “Semana passada” + pretérito perfeito (ela viajou).","Last week she traveled to Lisbon."]
+];
+const $=id=>document.getElementById(id);
+let i=0,score=0,picked=null,missed=[];
+const clean=w=>w.replace(/\[\[|\]\]/g,"");
+function view(){
+  const [t,fix,note,en]=D[i], ws=t.split(" "), ei=ws.findIndex(w=>w.includes("[["));
+  const done=picked!==null;
+  $("bar").style.width=(i+(done?1:0))/D.length*100+"%";
+  $("cnt").textContent="Frase "+(i+1)+" de "+D.length;
+  const html=ws.map((w,k)=>{
+    let c="w"; if(done){ if(k===ei)c+=" err"; else if(k===picked)c+=" bad"; }
+    return '<button class="'+c+'" data-k="'+k+'"'+(done?" disabled":"")+'>'+clean(w)+'</button>';
+  }).join(" ");
+  let out='<p class="s">'+html+'</p>';
+  if(!done){
+    out+='<p class="tip">Toque no verbo errado. Se a frase estiver certa, use o botão.</p><div class="row"><button class="b" data-k="ok">Está correta</button></div>';
+  }else{
+    const ok=(ei<0&&picked==="ok")||picked===ei;
+    const head=ok?"Correto.":"Não foi dessa vez.";
+    const msg=ei<0?(ok?"A frase realmente estava correta.":"Esta frase estava correta."):"O erro estava em “"+clean(ws[ei]).replace(/[.,:;?!]+$/,"")+"”. Use <span class='fix'>“"+fix+"”</span>.";
+    out+='<div class="fb"><h2 class="'+(ok?"ok":"no")+'">'+head+'</h2><p>'+msg+'</p><p>'+note+'</p><p class="en">In English: '+en+'</p><button class="b main" id="next">'+(i<D.length-1?"Próxima frase":"Ver resultado")+'</button></div>';
+  }
+  $("card").innerHTML=out;
+  if(done)$("next").focus();
+}
+function pick(p){
+  if(picked!==null)return;
+  const ei=D[i][0].split(" ").findIndex(w=>w.includes("[["));
+  picked=p;
+  if((ei<0&&p==="ok")||p===ei)score++; else missed.push(i);
+  view();
+}
+function end(){
+  $("bar").style.width="100%"; $("cnt").textContent="Resultado";
+  let l=missed.map(n=>{const [t,f]=D[n];return "<li>"+t.split(" ").map(w=>w.includes("[[")?"<b>"+clean(w)+"</b>":w).join(" ")+(f?" → <span class='fix'>"+f+"</span>":" (estava correta)")+"</li>";}).join("");
+  $("card").innerHTML='<div class="big">'+score+' de '+D.length+'</div><p>'+(missed.length?"Revise as frases em que errou:":"Nenhum erro. Excelente.")+'</p>'+(l?"<ul>"+l+"</ul>":"")+'<button class="b main" id="again">Refazer</button>';
+  $("again").onclick=()=>{i=0;score=0;picked=null;missed=[];view();};
+}
+$("card").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b)return;
+  if(b.id==="next"){ if(i<D.length-1){i++;picked=null;view();}else end(); return; }
+  if(b.dataset.k!==undefined) pick(b.dataset.k==="ok"?"ok":+b.dataset.k);
+});
+view();
+</script>
+</body>
+</html>
